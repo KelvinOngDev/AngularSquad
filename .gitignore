@@ -1,3 +1,15 @@
 
 **/bin/
 **/obj/
+
+# macOS & Editor
+.DS_Store
+**/.DS_Store
+.vscode/
+
+# Temp Scripts & Build Cache
+scripts/
+**/bin/
+**/obj/
+**/.angular/
+**/node_modules/
