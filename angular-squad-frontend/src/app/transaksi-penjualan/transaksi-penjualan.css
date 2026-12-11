@@ -1,0 +1,33 @@
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.sort-button:focus-visible {
+  outline: 2px solid #007bff;
+  outline-offset: 2px;
+}
+
+.select-column {
+  width: 2.75rem;
+}
+
+.action-column {
+  width: 6rem;
+}
+
+@media (max-width: 575.98px) {
+  :host ::ng-deep .content-header .breadcrumb {
+    float: none !important;
+    padding: 0;
+  }
+}

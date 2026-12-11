@@ -19,6 +19,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<JadwalOperasi> JadwalOperasis => Set<JadwalOperasi>();
 
+    public DbSet<MasterKategori> MasterKategoris => Set<MasterKategori>();
+
+    public DbSet<MasterProduk> MasterProduks => Set<MasterProduk>();
+
+    public DbSet<TransaksiPenjualan> TransaksiPenjualans => Set<TransaksiPenjualan>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -139,6 +145,47 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.HasOne(privilege => privilege.Menu)
                 .WithMany()
                 .HasForeignKey(privilege => privilege.MenuId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<MasterKategori>(entity =>
+        {
+            entity.ToTable("MasterKategori");
+            entity.HasKey(kategori => kategori.Id);
+            entity.Property(kategori => kategori.NamaKategori).IsRequired().HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<MasterProduk>(entity =>
+        {
+            entity.ToTable("MasterProduk");
+            entity.HasKey(produk => produk.Id);
+            entity.Property(produk => produk.NamaProduk).IsRequired().HasMaxLength(150);
+            entity.Property(produk => produk.HargaSatuan).HasPrecision(18, 2);
+            entity.HasOne(produk => produk.Kategori)
+                .WithMany(kategori => kategori.Produks)
+                .HasForeignKey(produk => produk.KategoriId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<TransaksiPenjualan>(entity =>
+        {
+            entity.ToTable("TransaksiPenjualan");
+            entity.HasKey(transaksi => transaksi.Id);
+            entity.Property(transaksi => transaksi.KodeTransaksi).IsRequired().HasMaxLength(17);
+            entity.HasIndex(transaksi => transaksi.KodeTransaksi).IsUnique();
+            entity.Property(transaksi => transaksi.TanggalTransaksi).HasColumnType("datetime");
+            entity.Property(transaksi => transaksi.NamaPelanggan).IsRequired().HasMaxLength(150);
+            entity.Property(transaksi => transaksi.HargaSatuan).HasPrecision(18, 2);
+            entity.Property(transaksi => transaksi.Subtotal).HasPrecision(18, 2);
+            entity.Property(transaksi => transaksi.Ppn).HasPrecision(18, 2);
+            entity.Property(transaksi => transaksi.TotalHarga).HasPrecision(18, 2);
+            entity.HasOne(transaksi => transaksi.Kategori)
+                .WithMany()
+                .HasForeignKey(transaksi => transaksi.KategoriId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(transaksi => transaksi.Produk)
+                .WithMany(produk => produk.TransaksiPenjualans)
+                .HasForeignKey(transaksi => transaksi.ProdukId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

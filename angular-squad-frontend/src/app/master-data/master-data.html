@@ -1,0 +1,396 @@
+<section class="content-header px-0">
+  <div class="container-fluid px-0">
+    <div class="row mb-2">
+      <div class="col-sm-8">
+        <h1>UAS / Master Data</h1>
+      </div>
+      <div class="col-sm-4">
+        <a routerLink="/transaksi-penjualan" class="btn btn-primary float-sm-right">
+          <i class="fas fa-receipt mr-1" aria-hidden="true"></i>
+          Transaksi Penjualan
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="content px-0">
+  <div class="container-fluid px-0">
+    @if (errorMessage(); as error) {
+      <div class="alert alert-danger" role="alert">{{ error }}</div>
+    }
+    @if (successMessage(); as success) {
+      <div class="alert alert-success" role="status">{{ success }}</div>
+    }
+
+    <div class="card card-outline card-secondary">
+      <div class="card-header p-0 pt-1">
+        <ul class="nav nav-tabs" role="tablist" aria-label="Master data">
+          <li class="nav-item" role="presentation">
+            <button
+              type="button"
+              class="nav-link"
+              [class.active]="activeTab() === 'kategori'"
+              [attr.aria-selected]="activeTab() === 'kategori'"
+              role="tab"
+              (click)="activeTab.set('kategori')"
+            >
+              <i class="fas fa-tags mr-1" aria-hidden="true"></i>
+              Master Kategori
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button
+              type="button"
+              class="nav-link"
+              [class.active]="activeTab() === 'produk'"
+              [attr.aria-selected]="activeTab() === 'produk'"
+              role="tab"
+              (click)="activeTab.set('produk')"
+            >
+              <i class="fas fa-box-open mr-1" aria-hidden="true"></i>
+              Master Produk
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      @if (isLoading()) {
+        <div class="card-body text-center text-muted" role="status">
+          <i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>
+          Memuat master data...
+        </div>
+      } @else if (activeTab() === 'kategori') {
+        <div class="card-body">
+          <div class="row">
+            <div class="col-12">
+              <div class="card card-primary">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    {{ editingKategoriId() === null ? 'Tambah Kategori' : 'Ubah Kategori' }}
+                  </h3>
+                </div>
+                <form (ngSubmit)="saveKategori()">
+                  <div class="card-body">
+                    <div class="form-group">
+                      <label for="nama-kategori">Nama kategori</label>
+                      <input
+                        id="nama-kategori"
+                        name="namaKategori"
+                        type="text"
+                        class="form-control"
+                        maxlength="100"
+                        required
+                        autocomplete="off"
+                        [ngModel]="kategoriNama()"
+                        (ngModelChange)="kategoriNama.set($event)"
+                      />
+                    </div>
+                  </div>
+                  <div class="card-footer d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary" [disabled]="isSaving() || !kategoriNama().trim()">
+                      <i class="fas fa-save mr-1" aria-hidden="true"></i>
+                      {{ isSaving() ? 'Menyimpan...' : editingKategoriId() === null ? 'Simpan Kategori' : 'Simpan Perubahan' }}
+                    </button>
+                    @if (editingKategoriId() !== null) {
+                      <button type="button" class="btn btn-default" (click)="resetKategoriForm()">Batal</button>
+                    }
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="card card-primary">
+                <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
+                  <h3 class="card-title mb-2 mb-md-0">Daftar Kategori</h3>
+                  <span class="badge badge-light">{{ filteredSortedKategori().length }} / {{ kategoriList().length }} data</span>
+                </div>
+                <div class="card-body border-bottom py-3">
+                  <div class="row align-items-end">
+                    <div class="col-md-8">
+                      <label for="kategori-search">Cari kategori</label>
+                      <input id="kategori-search" type="search" class="form-control" placeholder="ID atau nama kategori"
+                        [ngModel]="kategoriSearch()" (ngModelChange)="setKategoriSearch($event)" />
+                    </div>
+                    <div class="col-md-4 mt-2 mt-md-0">
+                      <label for="kategori-page-size">Baris per halaman</label>
+                      <select id="kategori-page-size" class="form-control" [ngModel]="kategoriPageSize()"
+                        (ngModelChange)="setKategoriPageSize($event)">
+                        <option [ngValue]="10">10</option>
+                        <option [ngValue]="25">25</option>
+                        <option [ngValue]="50">50</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="card-body table-responsive p-0">
+                  <table class="table table-bordered table-hover mb-0">
+                    <thead>
+                      <tr>
+                        <th class="id-column" [attr.aria-sort]="kategoriSortField() === 'id' ? (kategoriSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                          <button type="button" class="sort-button" (click)="sortKategori('id')">ID <i [class]="kategoriSortIcon('id')" aria-hidden="true"></i></button>
+                        </th>
+                        <th [attr.aria-sort]="kategoriSortField() === 'namaKategori' ? (kategoriSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                          <button type="button" class="sort-button" (click)="sortKategori('namaKategori')">Nama Kategori <i [class]="kategoriSortIcon('namaKategori')" aria-hidden="true"></i></button>
+                        </th>
+                        <th class="actions-column text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (kategori of pagedKategori(); track kategori.id) {
+                        <tr>
+                          <td>{{ kategori.id }}</td>
+                          <td>{{ kategori.namaKategori }}</td>
+                          <td class="text-center text-nowrap">
+                            <button
+                              type="button"
+                              class="btn btn-warning btn-sm mr-1"
+                              [attr.aria-label]="'Ubah kategori ' + kategori.namaKategori"
+                              (click)="editKategori(kategori)"
+                            >
+                              <i class="fas fa-edit" aria-hidden="true"></i>
+                              <span class="sr-only">Ubah</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn-danger btn-sm"
+                              [disabled]="deletingKategoriId() === kategori.id"
+                              [attr.aria-label]="'Hapus kategori ' + kategori.namaKategori"
+                              (click)="deleteKategori(kategori)"
+                            >
+                              <i class="fas fa-trash" aria-hidden="true"></i>
+                              <span class="sr-only">Hapus</span>
+                            </button>
+                          </td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="3" class="text-center text-muted py-4">
+                            {{ kategoriSearch() ? 'Tidak ada kategori yang cocok dengan pencarian.' : 'Belum ada kategori.' }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div class="card-footer d-flex flex-wrap align-items-center justify-content-between">
+                  <small class="text-muted mb-2 mb-md-0">
+                    {{ filteredSortedKategori().length === 0 ? 0 : (kategoriPage() - 1) * kategoriPageSize() + 1 }}-
+                    {{ filteredSortedKategori().length === 0 ? 0 : (kategoriPage() * kategoriPageSize() > filteredSortedKategori().length ? filteredSortedKategori().length : kategoriPage() * kategoriPageSize()) }} dari {{ filteredSortedKategori().length }} data
+                  </small>
+                  <nav aria-label="Paginasi kategori">
+                    <ul class="pagination pagination-sm mb-0">
+                      <li class="page-item" [class.disabled]="kategoriPage() === 1">
+                        <button type="button" class="page-link" [disabled]="kategoriPage() === 1" (click)="kategoriPage.set(kategoriPage() - 1)">Sebelumnya</button>
+                      </li>
+                      <li class="page-item active"><span class="page-link">{{ kategoriPage() }} / {{ kategoriPageCount() }}</span></li>
+                      <li class="page-item" [class.disabled]="kategoriPage() === kategoriPageCount()">
+                        <button type="button" class="page-link" [disabled]="kategoriPage() === kategoriPageCount()" (click)="kategoriPage.set(kategoriPage() + 1)">Berikutnya</button>
+                      </li>
+                    </ul>
+                  </nav>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="card-body">
+          <div class="row">
+            <div class="col-12">
+              <div class="card card-primary">
+                <div class="card-header">
+                  <h3 class="card-title">
+                    {{ editingProdukId() === null ? 'Tambah Produk' : 'Ubah Produk' }}
+                  </h3>
+                </div>
+                <form (ngSubmit)="saveProduk()">
+                  <div class="card-body">
+                    <div class="form-group">
+                      <label for="produk-kategori">Kategori</label>
+                      <select
+                        id="produk-kategori"
+                        name="kategoriId"
+                        class="form-control"
+                        required
+                        [ngModel]="produkForm().kategoriId"
+                        (ngModelChange)="setProdukField('kategoriId', $event)"
+                      >
+                        <option [ngValue]="null">Pilih kategori</option>
+                        @for (kategori of kategoriList(); track kategori.id) {
+                          <option [ngValue]="kategori.id">{{ kategori.namaKategori }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="nama-produk">Nama produk</label>
+                      <input
+                        id="nama-produk"
+                        name="namaProduk"
+                        type="text"
+                        class="form-control"
+                        maxlength="150"
+                        required
+                        autocomplete="off"
+                        [ngModel]="produkForm().namaProduk"
+                        (ngModelChange)="setProdukField('namaProduk', $event)"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label for="harga-satuan">Harga satuan</label>
+                      <input
+                        id="harga-satuan"
+                        name="hargaSatuan"
+                        type="number"
+                        class="form-control"
+                        min="0"
+                        step="0.01"
+                        required
+                        [ngModel]="produkForm().hargaSatuan"
+                        (ngModelChange)="setProdukField('hargaSatuan', $event)"
+                      />
+                    </div>
+                    <div class="form-group mb-0">
+                      <label for="stok-produk">Stok</label>
+                      <input
+                        id="stok-produk"
+                        name="stok"
+                        type="number"
+                        class="form-control"
+                        min="0"
+                        step="1"
+                        required
+                        [ngModel]="produkForm().stok"
+                        (ngModelChange)="setProdukField('stok', $event)"
+                      />
+                    </div>
+                  </div>
+                  <div class="card-footer d-flex flex-wrap gap-2">
+                    <button
+                      type="submit"
+                      class="btn btn-primary"
+                      [disabled]="isSaving() || !produkForm().kategoriId || !produkForm().namaProduk.trim() || kategoriList().length === 0"
+                    >
+                      <i class="fas fa-save mr-1" aria-hidden="true"></i>
+                      {{ isSaving() ? 'Menyimpan...' : editingProdukId() === null ? 'Simpan Produk' : 'Simpan Perubahan' }}
+                    </button>
+                    @if (editingProdukId() !== null) {
+                      <button type="button" class="btn btn-default" (click)="resetProdukForm()">Batal</button>
+                    }
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="card card-primary">
+                <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
+                  <h3 class="card-title mb-2 mb-md-0">Daftar Produk</h3>
+                  <span class="badge badge-light">{{ filteredSortedProduk().length }} / {{ produkList().length }} data</span>
+                </div>
+                <div class="card-body border-bottom py-3">
+                  <div class="row align-items-end">
+                    <div class="col-md-5">
+                      <label for="produk-search">Cari produk</label>
+                      <input id="produk-search" type="search" class="form-control" placeholder="ID, kategori, atau nama produk"
+                        [ngModel]="produkSearch()" (ngModelChange)="setProdukSearch($event)" />
+                    </div>
+                    <div class="col-md-4 mt-2 mt-md-0">
+                      <label for="produk-category-filter">Filter kategori</label>
+                      <select id="produk-category-filter" class="form-control" [ngModel]="produkCategoryFilter()"
+                        (ngModelChange)="setProdukCategoryFilter($event)">
+                        <option [ngValue]="null">Semua kategori</option>
+                        @for (kategori of kategoriList(); track kategori.id) {
+                          <option [ngValue]="kategori.id">{{ kategori.namaKategori }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="col-md-3 mt-2 mt-md-0">
+                      <label for="produk-page-size">Baris per halaman</label>
+                      <select id="produk-page-size" class="form-control" [ngModel]="produkPageSize()"
+                        (ngModelChange)="setProdukPageSize($event)">
+                        <option [ngValue]="10">10</option>
+                        <option [ngValue]="25">25</option>
+                        <option [ngValue]="50">50</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="card-body table-responsive p-0">
+                  <table class="table table-bordered table-hover mb-0">
+                    <thead>
+                      <tr>
+                        <th class="id-column" [attr.aria-sort]="produkSortField() === 'id' ? (produkSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" class="sort-button" (click)="sortProduk('id')">ID <i [class]="produkSortIcon('id')" aria-hidden="true"></i></button></th>
+                        <th [attr.aria-sort]="produkSortField() === 'namaKategori' ? (produkSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" class="sort-button" (click)="sortProduk('namaKategori')">Kategori <i [class]="produkSortIcon('namaKategori')" aria-hidden="true"></i></button></th>
+                        <th [attr.aria-sort]="produkSortField() === 'namaProduk' ? (produkSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" class="sort-button" (click)="sortProduk('namaProduk')">Nama Produk <i [class]="produkSortIcon('namaProduk')" aria-hidden="true"></i></button></th>
+                        <th class="text-right" [attr.aria-sort]="produkSortField() === 'hargaSatuan' ? (produkSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" class="sort-button" (click)="sortProduk('hargaSatuan')">Harga <i [class]="produkSortIcon('hargaSatuan')" aria-hidden="true"></i></button></th>
+                        <th class="stock-column text-right" [attr.aria-sort]="produkSortField() === 'stok' ? (produkSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" class="sort-button" (click)="sortProduk('stok')">Stok <i [class]="produkSortIcon('stok')" aria-hidden="true"></i></button></th>
+                        <th class="actions-column text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (produk of pagedProduk(); track produk.id) {
+                        <tr>
+                          <td>{{ produk.id }}</td>
+                          <td>{{ produk.namaKategori }}</td>
+                          <td>{{ produk.namaProduk }}</td>
+                          <td class="text-right text-nowrap">{{ produk.hargaSatuan | currency:'IDR':'symbol':'1.0-2':'id-ID' }}</td>
+                          <td class="text-right">{{ produk.stok }}</td>
+                          <td class="text-center text-nowrap">
+                            <button
+                              type="button"
+                              class="btn btn-warning btn-sm mr-1"
+                              [attr.aria-label]="'Ubah produk ' + produk.namaProduk"
+                              (click)="editProduk(produk)"
+                            >
+                              <i class="fas fa-edit" aria-hidden="true"></i>
+                              <span class="sr-only">Ubah</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn-danger btn-sm"
+                              [disabled]="deletingProdukId() === produk.id"
+                              [attr.aria-label]="'Hapus produk ' + produk.namaProduk"
+                              (click)="deleteProduk(produk)"
+                            >
+                              <i class="fas fa-trash" aria-hidden="true"></i>
+                              <span class="sr-only">Hapus</span>
+                            </button>
+                          </td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="6" class="text-center text-muted py-4">
+                            {{ produkSearch() || produkCategoryFilter() !== null ? 'Tidak ada produk yang cocok dengan filter.' : 'Belum ada produk.' }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div class="card-footer d-flex flex-wrap align-items-center justify-content-between">
+                  <small class="text-muted mb-2 mb-md-0">
+                    {{ filteredSortedProduk().length === 0 ? 0 : (produkPage() - 1) * produkPageSize() + 1 }}-
+                    {{ filteredSortedProduk().length === 0 ? 0 : (produkPage() * produkPageSize() > filteredSortedProduk().length ? filteredSortedProduk().length : produkPage() * produkPageSize()) }} dari {{ filteredSortedProduk().length }} data
+                  </small>
+                  <nav aria-label="Paginasi produk">
+                    <ul class="pagination pagination-sm mb-0">
+                      <li class="page-item" [class.disabled]="produkPage() === 1">
+                        <button type="button" class="page-link" [disabled]="produkPage() === 1" (click)="produkPage.set(produkPage() - 1)">Sebelumnya</button>
+                      </li>
+                      <li class="page-item active"><span class="page-link">{{ produkPage() }} / {{ produkPageCount() }}</span></li>
+                      <li class="page-item" [class.disabled]="produkPage() === produkPageCount()">
+                        <button type="button" class="page-link" [disabled]="produkPage() === produkPageCount()" (click)="produkPage.set(produkPage() + 1)">Berikutnya</button>
+                      </li>
+                    </ul>
+                  </nav>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>

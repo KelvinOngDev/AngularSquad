@@ -1,0 +1,18 @@
+.id-column {
+  width: 4.5rem;
+}
+
+.actions-column {
+  width: 6rem;
+}
+
+.stock-column {
+  width: 5rem;
+}
+
+@media (max-width: 575.98px) {
+  :host ::ng-deep .content-header .breadcrumb {
+    float: none !important;
+    padding: 0;
+  }
+}

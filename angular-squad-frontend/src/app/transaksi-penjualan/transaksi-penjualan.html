@@ -1,0 +1,351 @@
+<section class="content-header px-0">
+  <div class="container-fluid px-0">
+    <div class="row mb-2">
+      <div class="col-sm-8">
+        <h1>Transaksi Penjualan</h1>
+      </div>
+      <div class="col-sm-4">
+        <ol class="breadcrumb float-sm-right">
+          <li class="breadcrumb-item"><a routerLink="/uas">UAS</a></li>
+          <li class="breadcrumb-item active">Transaksi Penjualan</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="content px-0">
+  <div class="container-fluid px-0">
+    @if (errorMessage(); as error) {
+      <div class="alert alert-danger" role="alert">{{ error }}</div>
+    }
+    @if (successMessage(); as success) {
+      <div class="alert alert-success" role="status">{{ success }}</div>
+    }
+
+    <div class="card card-primary">
+      <div class="card-header">
+        <h3 class="card-title">
+          {{ editingId() === null ? 'Buat Transaksi' : 'Ubah Transaksi ' + (editingId()) }}
+        </h3>
+      </div>
+      <form (ngSubmit)="saveTransaction()">
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6 col-xl-4">
+              <div class="form-group">
+                <label for="nama-pelanggan">Nama Pelanggan</label>
+                <input
+                  id="nama-pelanggan"
+                  name="namaPelanggan"
+                  type="text"
+                  class="form-control"
+                  maxlength="150"
+                  required
+                  autocomplete="off"
+                  [ngModel]="form().namaPelanggan"
+                  (ngModelChange)="setCustomer($event)"
+                />
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="form-group">
+                <label for="tanggal-transaksi">Tanggal Transaksi</label>
+                <input
+                  id="tanggal-transaksi"
+                  name="tanggalTransaksi"
+                  type="datetime-local"
+                  class="form-control"
+                  required
+                  [ngModel]="form().tanggalTransaksi"
+                  (ngModelChange)="setDate($event)"
+                />
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="form-group">
+                <label for="kategori-transaksi">Kategori</label>
+                <select
+                  id="kategori-transaksi"
+                  name="kategoriId"
+                  class="form-control"
+                  required
+                  [ngModel]="form().kategoriId"
+                  (ngModelChange)="onCategoryChanged($event)"
+                >
+                  <option [ngValue]="null">Pilih kategori</option>
+                  @for (kategori of kategoriList(); track kategori.id) {
+                    <option [ngValue]="kategori.id">{{ kategori.namaKategori }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="form-group">
+                <label for="produk-transaksi">Produk</label>
+                <select
+                  id="produk-transaksi"
+                  name="produkId"
+                  class="form-control"
+                  required
+                  [disabled]="form().kategoriId === null || isLoadingProducts() || productOptions().length === 0"
+                  [ngModel]="form().produkId"
+                  (ngModelChange)="onProdukChanged($event)"
+                >
+                  <option [ngValue]="null">
+                    {{ isLoadingProducts() ? 'Memuat produk...' : form().kategoriId === null ? 'Pilih kategori terlebih dahulu' : 'Pilih produk' }}
+                  </option>
+                  @for (produk of productOptions(); track produk.id) {
+                    <option [ngValue]="produk.id">{{ produk.namaProduk }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="form-group">
+                <label for="harga-satuan-transaksi">Harga Satuan</label>
+                <div class="input-group">
+                  <div class="input-group-prepend"><span class="input-group-text">Rp</span></div>
+                  <input
+                    id="harga-satuan-transaksi"
+                    name="hargaSatuan"
+                    type="number"
+                    class="form-control"
+                    min="0"
+                    step="0.01"
+                    readonly
+                    [ngModel]="form().hargaSatuan"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="form-group">
+                <label for="qty-transaksi">Qty</label>
+                <input
+                  id="qty-transaksi"
+                  name="qty"
+                  type="number"
+                  class="form-control"
+                  min="1"
+                  step="1"
+                  required
+                  [ngModel]="form().qty"
+                  (ngModelChange)="setQty($event)"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-sm-4">
+              <div class="description-block border-right">
+                <span class="description-text">SUBTOTAL</span>
+                <h5 class="description-header">{{ formatCurrency(subtotal()) }}</h5>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="description-block border-right">
+                <span class="description-text">PPN <span class="badge badge-info">2.5%</span></span>
+                <h5 class="description-header">{{ formatCurrency(ppn()) }}</h5>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="description-block">
+                <span class="description-text">TOTAL HARGA</span>
+                <h5 class="description-header text-primary">{{ formatCurrency(totalHarga()) }}</h5>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving() || isLoadingProducts()">
+            <i class="fas fa-save mr-1" aria-hidden="true"></i>
+            {{ isSaving() ? 'Menyimpan...' : editingId() === null ? 'Simpan Transaksi' : 'Simpan Perubahan' }}
+          </button>
+          @if (editingId() !== null) {
+            <button type="button" class="btn btn-default" (click)="cancelEdit()">Batal</button>
+          }
+        </div>
+      </form>
+    </div>
+
+    <div class="card card-outline card-secondary">
+      <div class="card-header">
+        <h3 class="card-title">Daftar Transaksi</h3>
+        <div class="card-tools">
+          <span class="badge badge-secondary">{{ filteredTransactions().length }} data</span>
+        </div>
+      </div>
+      <div class="card-body border-bottom">
+        <div class="row align-items-end">
+          <div class="col-md-5">
+            <label for="transaction-search">Cari transaksi</label>
+            <div class="input-group">
+              <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-search" aria-hidden="true"></i></span></div>
+              <input
+                id="transaction-search"
+                type="search"
+                class="form-control"
+                placeholder="Kode, pelanggan, kategori, atau produk"
+                autocomplete="off"
+                [ngModel]="searchTerm()"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="setSearch($event)"
+              />
+            </div>
+          </div>
+          <div class="col-md-3 mt-3 mt-md-0">
+            <label for="transaction-kategori-filter">Kategori</label>
+            <select
+              id="transaction-kategori-filter"
+              class="form-control"
+              [ngModel]="kategoriFilter()"
+              (ngModelChange)="setKategoriFilter($event)"
+            >
+              <option [ngValue]="null">Semua kategori</option>
+              @for (kategori of kategoriList(); track kategori.id) {
+                <option [ngValue]="kategori.id">{{ kategori.namaKategori }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-2 mt-3 mt-md-0">
+            <label for="transaction-page-size">Baris per halaman</label>
+            <select id="transaction-page-size" class="form-control" [ngModel]="pageSize()"
+              (ngModelChange)="setPageSize($event)">
+              <option [ngValue]="10">10</option>
+              <option [ngValue]="25">25</option>
+              <option [ngValue]="50">50</option>
+            </select>
+          </div>
+          @if (selectedIds().length > 0) {
+            <div class="col-md-2 mt-3 mt-md-0">
+              <label class="d-block" for="bulk-delete-transactions">Aksi</label>
+              <button
+                id="bulk-delete-transactions"
+                type="button"
+                class="btn btn-danger btn-block"
+                [disabled]="isDeleting()"
+                (click)="bulkDelete()"
+              >
+                <i class="fas fa-trash mr-1" aria-hidden="true"></i>
+                Hapus Terpilih ({{ selectedIds().length }})
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="card-body table-responsive p-0">
+        @if (isLoading()) {
+          <div class="p-4 text-center text-muted" role="status">
+            <i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>
+            Memuat transaksi...
+          </div>
+        } @else {
+          <table class="table table-bordered table-hover mb-0">
+            <thead>
+              <tr>
+                <th class="select-column text-center">
+                  <input
+                    type="checkbox"
+                    aria-label="Pilih semua transaksi yang tampil"
+                    [checked]="allFilteredSelected()"
+                    [indeterminate]="someFilteredSelected()"
+                    [disabled]="filteredTransactions().length === 0"
+                    (change)="onSelectAllChange($event)"
+                  />
+                </th>
+                <th [attr.aria-sort]="sortField() === 'kodeTransaksi' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" class="sort-button" (click)="sortBy('kodeTransaksi')">Kode Transaksi <i [class]="sortIcon('kodeTransaksi')" aria-hidden="true"></i></button>
+                </th>
+                <th [attr.aria-sort]="sortField() === 'tanggalTransaksi' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" class="sort-button" (click)="sortBy('tanggalTransaksi')">Tanggal <i [class]="sortIcon('tanggalTransaksi')" aria-hidden="true"></i></button>
+                </th>
+                <th [attr.aria-sort]="sortField() === 'namaPelanggan' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" class="sort-button" (click)="sortBy('namaPelanggan')">Nama Pelanggan <i [class]="sortIcon('namaPelanggan')" aria-hidden="true"></i></button>
+                </th>
+                <th>Kategori / Produk</th>
+                <th class="text-right" [attr.aria-sort]="sortField() === 'qty' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" class="sort-button" (click)="sortBy('qty')">Qty <i [class]="sortIcon('qty')" aria-hidden="true"></i></button>
+                </th>
+                <th class="text-right" [attr.aria-sort]="sortField() === 'totalHarga' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" class="sort-button" (click)="sortBy('totalHarga')">Total Harga <i [class]="sortIcon('totalHarga')" aria-hidden="true"></i></button>
+                </th>
+                <th class="action-column text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (transaction of pagedTransactions(); track transaction.id) {
+                <tr>
+                  <td class="text-center">
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'Pilih transaksi ' + transaction.kodeTransaksi"
+                      [checked]="selectedIds().includes(transaction.id)"
+                      (change)="onRowSelectionChange(transaction.id, $event)"
+                    />
+                  </td>
+                  <td class="text-nowrap font-weight-bold">{{ transaction.kodeTransaksi }}</td>
+                  <td class="text-nowrap">{{ transaction.tanggalTransaksi | date:'dd MMM yyyy, HH:mm' }}</td>
+                  <td>{{ transaction.namaPelanggan }}</td>
+                  <td>
+                    <div>{{ transaction.namaKategori }}</div>
+                    <small class="text-muted">{{ transaction.namaProduk }}</small>
+                  </td>
+                  <td class="text-right">{{ transaction.qty }}</td>
+                  <td class="text-right text-nowrap">{{ formatCurrency(transaction.totalHarga) }}</td>
+                  <td class="text-center text-nowrap">
+                    <button
+                      type="button"
+                      class="btn btn-warning btn-sm mr-1"
+                      [disabled]="isSaving() || isDeleting()"
+                      [attr.aria-label]="'Ubah transaksi ' + transaction.kodeTransaksi"
+                      (click)="editTransaction(transaction)"
+                    >
+                      <i class="fas fa-edit" aria-hidden="true"></i>
+                      <span class="sr-only">Ubah</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      [disabled]="isDeleting()"
+                      [attr.aria-label]="'Hapus transaksi ' + transaction.kodeTransaksi"
+                      (click)="deleteTransaction(transaction)"
+                    >
+                      <i class="fas fa-trash" aria-hidden="true"></i>
+                      <span class="sr-only">Hapus</span>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="text-center text-muted py-4">
+                    {{ searchTerm() ? 'Tidak ada transaksi yang cocok dengan pencarian.' : 'Belum ada transaksi penjualan.' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+      <div class="card-footer d-flex flex-wrap align-items-center justify-content-between">
+        <small class="text-muted mb-2 mb-md-0">
+          {{ filteredTransactions().length === 0 ? 0 : (page() - 1) * pageSize() + 1 }}-
+          {{ filteredTransactions().length === 0 ? 0 : (page() * pageSize() > filteredTransactions().length ? filteredTransactions().length : page() * pageSize()) }} dari {{ filteredTransactions().length }} data
+        </small>
+        <nav aria-label="Paginasi transaksi">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" [class.disabled]="page() === 1">
+              <button type="button" class="page-link" [disabled]="page() === 1" (click)="page.set(page() - 1)">Sebelumnya</button>
+            </li>
+            <li class="page-item active"><span class="page-link">{{ page() }} / {{ pageCount() }}</span></li>
+            <li class="page-item" [class.disabled]="page() === pageCount()">
+              <button type="button" class="page-link" [disabled]="page() === pageCount()" (click)="page.set(page() + 1)">Berikutnya</button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+</section>
